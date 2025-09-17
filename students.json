@@ -1,0 +1,6 @@
+[
+    { "Student Name": "John Doe", "School Name": "ABC Public School", "Class": "10", "Section": "A", "Roll Number": "1" },
+    { "Student Name": "Jane Smith", "School Name": "ABC Public School", "Class": "10", "Section": "A", "Roll Number": "2" },
+    { "Student Name": "Mike Johnson", "School Name": "XYZ International", "Class": "10", "Section": "B", "Roll Number": "1" },
+    { "Student Name": "Sarah Williams", "School Name": "XYZ International", "Class": "11", "Section": "A", "Roll Number": "3" }
+]

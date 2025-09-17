@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Management System</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .filters { margin-bottom: 20px; padding: 15px; background: #f5f5f5; border-radius: 5px; }
+        .filters select { padding: 8px; margin-right: 10px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        #loading { margin: 20px 0; color: #666; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>Student Management System</h1>
+    
+    <div class="filters">
+        <select id="schoolFilter">
+            <option value="">All Schools</option>
+        </select>
+        
+        <select id="classFilter">
+            <option value="">All Classes</option>
+        </select>
+        
+        <select id="sectionFilter">
+            <option value="">All Sections</option>
+        </select>
+        
+        <button onclick="filterData()">Filter</button>
+    </div>
+
+    <div id="loading">Loading data...</div>
+    <div id="error" class="error"></div>
+    
+    <table id="studentTable">
+        <thead>
+            <tr>
+                <th>Student Name</th>
+                <th>School</th>
+                <th>Class</th>
+                <th>Section</th>
+                <th>Roll Number</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+
+    <script>
+        // Initialize empty students array
+        let allStudents = [];
+
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load data from students.json
+            fetch('students.json')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Failed to load data from students.json');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (!Array.isArray(data) || data.length === 0) {
+                        throw new Error('No valid student data found in students.json');
+                    }
+                    allStudents = data;
+                    updateUI();
+                })
+                .catch(error => {
+                    console.error('Error loading student data:', error);
+                    document.getElementById('error').textContent = 'Error loading student data. Please check the console for details.';
+                    document.getElementById('loading').textContent = 'Failed to load student data.';
+                });
+        });
+
+        // Update the UI with current data
+        function updateUI() {
+            updateFilters();
+            updateTable();
+            document.getElementById('loading').textContent = `Loaded ${allStudents.length} students.`;
+        }
+
+        // Update filter dropdowns based on current filters
+        function updateFilters() {
+            const schoolFilter = document.getElementById('schoolFilter').value;
+            const classFilter = document.getElementById('classFilter').value;
+            
+            // Filter students based on current filters
+            let filteredStudents = [...allStudents];
+            
+            if (schoolFilter) {
+                filteredStudents = filteredStudents.filter(s => s['School Name'] === schoolFilter);
+            }
+            
+            if (classFilter) {
+                filteredStudents = filteredStudents.filter(s => s['Class'] === classFilter);
+            }
+            
+            // Get unique values for each dropdown
+            const schools = [...new Set(
+                schoolFilter ? [schoolFilter] : allStudents.map(s => s['School Name'])
+            )];
+            
+            const classes = [...new Set(
+                classFilter ? [classFilter] : 
+                schoolFilter ? filteredStudents.map(s => s['Class']) : 
+                allStudents.map(s => s['Class'])
+            )];
+            
+            const sections = [...new Set(
+                filteredStudents.map(s => s['Section'])
+            )];
+
+            // Update dropdowns without triggering filter
+            updateDropdown('schoolFilter', schools, schoolFilter);
+            updateDropdown('classFilter', classes, classFilter);
+            updateDropdown('sectionFilter', sections, document.getElementById('sectionFilter').value);
+        }
+
+        function updateDropdown(id, items, selectedValue) {
+            const dropdown = document.getElementById(id);
+            const firstOption = dropdown.options[0];
+            const currentValue = dropdown.value;
+            
+            // Only update if the selected value is not in the new items (unless it's empty)
+            if (selectedValue && !items.includes(selectedValue)) {
+                selectedValue = '';
+            }
+            
+            dropdown.innerHTML = '';
+            dropdown.appendChild(firstOption);
+            
+            items.forEach(item => {
+                if (item) {
+                    const option = document.createElement('option');
+                    option.value = item;
+                    option.textContent = item;
+                    if (item === selectedValue) {
+                        option.selected = true;
+                    }
+                    dropdown.appendChild(option);
+                }
+            });
+            
+            // If we're updating the school or class, reset the dependent filters
+            if (id === 'schoolFilter') {
+                if (!selectedValue) {
+                    // Reset class and section filters if school is cleared
+                    document.getElementById('classFilter').selectedIndex = 0;
+                    document.getElementById('sectionFilter').selectedIndex = 0;
+                }
+            } else if (id === 'classFilter') {
+                if (!selectedValue) {
+                    // Reset section filter if class is cleared
+                    document.getElementById('sectionFilter').selectedIndex = 0;
+                }
+            }
+        }
+
+        // Filter and update table
+        function filterData() {
+            const school = document.getElementById('schoolFilter').value;
+            const cls = document.getElementById('classFilter').value;
+            const section = document.getElementById('sectionFilter').value;
+
+            // Apply filters
+            let filtered = [...allStudents];
+            
+            if (school) {
+                filtered = filtered.filter(student => student['School Name'] === school);
+            }
+            
+            if (cls) {
+                filtered = filtered.filter(student => student['Class'] === cls);
+            }
+            
+            if (section) {
+                filtered = filtered.filter(student => student['Section'] === section);
+            }
+            
+            // Update the table with filtered data
+            updateTable(filtered);
+            
+            // Update the filter dropdowns based on current selection
+            updateFilters();
+        }
+
+        // Update the table with data
+        function updateTable(students = allStudents) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            if (students.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = '<td colspan="5" style="text-align: center;">No students found</td>';
+                tbody.appendChild(row);
+                return;
+            }
+
+            students.forEach(student => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${student['Student Name'] || ''}</td>
+                    <td>${student['School Name'] || ''}</td>
+                    <td>${student['Class'] || ''}</td>
+                    <td>${student['Section'] || ''}</td>
+                    <td>${student['Roll Number'] || ''}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+    </script>
+</body>
+</html>
